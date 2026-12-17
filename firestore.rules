@@ -1,0 +1,225 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function workspaceDoc(workspaceId) {
+      return get(/databases/$(database)/documents/workspaces/$(workspaceId));
+    }
+
+    function isWorkspaceOwner(workspaceId) {
+      return isVerified()
+        && exists(/databases/$(database)/documents/workspaces/$(workspaceId))
+        && workspaceDoc(workspaceId).data.ownerId == request.auth.uid;
+    }
+
+    // Validation Blueprints
+    function isValidWorkspace(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'activeDateLabel', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'activeDateLabel', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.activeDateLabel is string && data.activeDateLabel.size() >= 1 && data.activeDateLabel.size() <= 32
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomer(data, workspaceId) {
+      return data.keys().hasAll([
+          'ownerId', 'workspaceId', 'name', 'phone', 'guarantorName', 'guarantorPhone',
+          'principal', 'dailyInstallment', 'totalReturn', 'netDisbursed', 'openingPaid',
+          'totalPaid', 'remainingBalance', 'cutAmount', 'paidDays', 'currentRound',
+          'startDateLabel', 'lastPaymentDate', 'lastPaymentAmount', 'missedStreak',
+          'status', 'notes', 'sortOrder', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'workspaceId', 'name', 'phone', 'guarantorName', 'guarantorPhone',
+          'principal', 'dailyInstallment', 'totalReturn', 'netDisbursed', 'openingPaid',
+          'totalPaid', 'remainingBalance', 'cutAmount', 'paidDays', 'currentRound',
+          'startDateLabel', 'lastPaymentDate', 'lastPaymentAmount', 'missedStreak',
+          'status', 'notes', 'sortOrder', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.workspaceId)
+        && data.workspaceId == workspaceId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.phone is string && data.phone.size() <= 80
+        && data.guarantorName is string && data.guarantorName.size() <= 120
+        && data.guarantorPhone is string && data.guarantorPhone.size() <= 80
+        && (data.principal is int || data.principal is float) && data.principal >= 0 && data.principal <= 100000000
+        && (data.dailyInstallment is int || data.dailyInstallment is float) && data.dailyInstallment >= 0 && data.dailyInstallment <= 10000000
+        && (data.totalReturn is int || data.totalReturn is float) && data.totalReturn >= 0 && data.totalReturn <= 200000000
+        && (data.netDisbursed is int || data.netDisbursed is float) && data.netDisbursed >= 0 && data.netDisbursed <= 100000000
+        && (data.openingPaid is int || data.openingPaid is float) && data.openingPaid >= 0 && data.openingPaid <= 200000000
+        && (data.totalPaid is int || data.totalPaid is float) && data.totalPaid >= 0 && data.totalPaid <= 200000000
+        && (data.remainingBalance is int || data.remainingBalance is float) && data.remainingBalance >= 0 && data.remainingBalance <= 200000000
+        && (data.cutAmount is int || data.cutAmount is float) && data.cutAmount >= -200000000 && data.cutAmount <= 200000000
+        && (data.paidDays is int || data.paidDays is float) && data.paidDays >= 0 && data.paidDays <= 10000
+        && (data.currentRound is int || data.currentRound is float) && data.currentRound >= 1 && data.currentRound <= 1000
+        && data.startDateLabel is string && data.startDateLabel.size() <= 32
+        && data.lastPaymentDate is string && data.lastPaymentDate.size() <= 32
+        && (data.lastPaymentAmount is int || data.lastPaymentAmount is float) && data.lastPaymentAmount >= 0 && data.lastPaymentAmount <= 100000000
+        && (data.missedStreak is int || data.missedStreak is float) && data.missedStreak >= 0 && data.missedStreak <= 10000
+        && data.status in ['active', 'closed', 'paused']
+        && data.notes is string && data.notes.size() <= 500
+        && (data.sortOrder is int || data.sortOrder is float) && data.sortOrder >= 0 && data.sortOrder <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPayment(data, workspaceId) {
+      return data.keys().hasAll([
+          'ownerId', 'workspaceId', 'customerId', 'dateKey', 'dateLabel',
+          'amount', 'paidDaysSnapshot', 'remainingSnapshot', 'cutSnapshot',
+          'roundNumber', 'isRoundCut', 'note', 'seqOrder', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'workspaceId', 'customerId', 'dateKey', 'dateLabel',
+          'amount', 'paidDaysSnapshot', 'remainingSnapshot', 'cutSnapshot',
+          'roundNumber', 'isRoundCut', 'note', 'seqOrder', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.workspaceId)
+        && data.workspaceId == workspaceId
+        && isValidId(data.customerId)
+        && data.dateKey is string && data.dateKey.size() >= 1 && data.dateKey.size() <= 32
+        && data.dateLabel is string && data.dateLabel.size() >= 1 && data.dateLabel.size() <= 32
+        && (data.amount is int || data.amount is float) && data.amount >= 0 && data.amount <= 100000000
+        && (data.paidDaysSnapshot is int || data.paidDaysSnapshot is float) && data.paidDaysSnapshot >= 0 && data.paidDaysSnapshot <= 10000
+        && (data.remainingSnapshot is int || data.remainingSnapshot is float) && data.remainingSnapshot >= 0 && data.remainingSnapshot <= 200000000
+        && (data.cutSnapshot is int || data.cutSnapshot is float) && data.cutSnapshot >= -200000000 && data.cutSnapshot <= 200000000
+        && (data.roundNumber is int || data.roundNumber is float) && data.roundNumber >= 1 && data.roundNumber <= 1000
+        && data.isRoundCut is bool
+        && data.note is string && data.note.size() <= 300
+        && (data.seqOrder is int || data.seqOrder is float) && data.seqOrder >= 0 && data.seqOrder <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /workspaces/{workspaceId} {
+      allow get: if isVerified() && isValidId(workspaceId) && (
+        (resource == null && workspaceId == ('ws_' + request.auth.uid)) ||
+        (resource != null && existing().ownerId == request.auth.uid)
+      );
+      allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(workspaceId)
+        && isValidWorkspace(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(workspaceId)
+        && isValidWorkspace(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'activeDateLabel', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(workspaceId) && existing().ownerId == request.auth.uid;
+
+      match /customers/{customerId} {
+        allow get: if isVerified() && isValidId(workspaceId) && isValidId(customerId) && (
+          (resource == null && isWorkspaceOwner(workspaceId)) ||
+          (resource != null && existing().ownerId == request.auth.uid)
+        );
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(workspaceId)
+          && isValidId(customerId)
+          && isValidCustomer(incoming(), workspaceId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceOwner(workspaceId);
+        allow update: if isVerified()
+          && isValidId(workspaceId)
+          && isValidId(customerId)
+          && isValidCustomer(incoming(), workspaceId)
+          && existing().ownerId == request.auth.uid
+          && existing().status != 'closed'
+          && incoming().ownerId == existing().ownerId
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Edit contract & recalculate balances
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'phone', 'guarantorName', 'guarantorPhone',
+              'principal', 'dailyInstallment', 'totalReturn', 'netDisbursed', 'openingPaid',
+              'totalPaid', 'remainingBalance', 'cutAmount', 'paidDays',
+              'startDateLabel', 'status', 'notes', 'sortOrder', 'updatedAt'
+            ]) ||
+            // Action: Sync payment totals & round state
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalPaid', 'remainingBalance', 'cutAmount', 'paidDays', 'currentRound',
+              'startDateLabel', 'lastPaymentDate', 'lastPaymentAmount', 'missedStreak',
+              'status', 'updatedAt'
+            ]) ||
+            // Action: Status update or close account
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt'])
+          )
+          && isWorkspaceOwner(workspaceId);
+        allow delete: if isVerified() && isValidId(workspaceId) && isValidId(customerId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /payments/{paymentId} {
+        allow get: if isVerified() && isValidId(workspaceId) && isValidId(paymentId) && (
+          (resource == null && isWorkspaceOwner(workspaceId)) ||
+          (resource != null && existing().ownerId == request.auth.uid)
+        );
+        allow list: if isVerified() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(workspaceId)
+          && isValidId(paymentId)
+          && isValidPayment(incoming(), workspaceId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceOwner(workspaceId)
+          && exists(/databases/$(database)/documents/workspaces/$(workspaceId)/customers/$(incoming().customerId));
+        allow update: if isVerified()
+          && isValidId(workspaceId)
+          && isValidId(paymentId)
+          && isValidPayment(incoming(), workspaceId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().customerId == existing().customerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'dateKey', 'dateLabel', 'amount', 'paidDaysSnapshot', 'remainingSnapshot',
+            'cutSnapshot', 'roundNumber', 'isRoundCut', 'note', 'seqOrder', 'updatedAt'
+          ])
+          && isWorkspaceOwner(workspaceId)
+          && exists(/databases/$(database)/documents/workspaces/$(workspaceId)/customers/$(incoming().customerId));
+        allow delete: if isVerified() && isValidId(workspaceId) && isValidId(paymentId) && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

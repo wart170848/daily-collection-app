@@ -1,0 +1,258 @@
+{
+  "entities": {
+    "Workspace": {
+      "title": "Workspace",
+      "description": "User ledger workspace containing customer loan accounts and daily payment collections.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Workspace display title.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "activeDateLabel": {
+          "type": "string",
+          "description": "Current operational Thai date label.",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "activeDateLabel", "createdAt", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Borrower contract and live computed collection summary.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "guarantorName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "guarantorPhone": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "principal": {
+          "type": "number"
+        },
+        "dailyInstallment": {
+          "type": "number"
+        },
+        "totalReturn": {
+          "type": "number"
+        },
+        "netDisbursed": {
+          "type": "number"
+        },
+        "openingPaid": {
+          "type": "number"
+        },
+        "totalPaid": {
+          "type": "number"
+        },
+        "remainingBalance": {
+          "type": "number"
+        },
+        "cutAmount": {
+          "type": "number"
+        },
+        "paidDays": {
+          "type": "number"
+        },
+        "currentRound": {
+          "type": "number"
+        },
+        "startDateLabel": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "lastPaymentDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "lastPaymentAmount": {
+          "type": "number"
+        },
+        "missedStreak": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "closed", "paused"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "workspaceId",
+        "name",
+        "phone",
+        "guarantorName",
+        "guarantorPhone",
+        "principal",
+        "dailyInstallment",
+        "totalReturn",
+        "netDisbursed",
+        "openingPaid",
+        "totalPaid",
+        "remainingBalance",
+        "cutAmount",
+        "paidDays",
+        "currentRound",
+        "startDateLabel",
+        "lastPaymentDate",
+        "lastPaymentAmount",
+        "missedStreak",
+        "status",
+        "notes",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Individual daily payment entry or round-cut milestone for a customer.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "dateLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "amount": {
+          "type": "number"
+        },
+        "paidDaysSnapshot": {
+          "type": "number"
+        },
+        "remainingSnapshot": {
+          "type": "number"
+        },
+        "cutSnapshot": {
+          "type": "number"
+        },
+        "roundNumber": {
+          "type": "number"
+        },
+        "isRoundCut": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "seqOrder": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "workspaceId",
+        "customerId",
+        "dateKey",
+        "dateLabel",
+        "amount",
+        "paidDaysSnapshot",
+        "remainingSnapshot",
+        "cutSnapshot",
+        "roundNumber",
+        "isRoundCut",
+        "note",
+        "seqOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Owner-scoped loan ledger workspaces."
+    },
+    "/workspaces/{workspaceId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Customer contracts belonging to a workspace."
+    },
+    "/workspaces/{workspaceId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Daily collection entries and round-cut snapshots belonging to a workspace."
+    }
+  }
+}

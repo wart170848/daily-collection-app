@@ -1,0 +1,6 @@
+{
+  "name": "สมุดคุมยอดส่งรายวัน — ระบบบัญชีสินเชื่อ",
+  "description": "ระบบกรอกข้อมูล ลงยอดส่งรายวัน คำนวณยอดค้าง ตัดรอบ และนำเข้า/ส่งออกไฟล์ CSV สำหรับบัญชีลูกค้า",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
